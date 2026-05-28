@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>ResearchHub Dashboard</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body{
+      font-family:'Inter',sans-serif;
+      background:#f7f4ee;
+    }
+
+    .paper-card{
+      background:white;
+      border-radius:24px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.05);
+      transition:0.25s ease;
+    }
+
+    .paper-card:hover{
+      transform:translateY(-4px);
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="flex">
+
+  <aside class="w-72 h-screen fixed left-0 top-0 bg-[#f3efe6] p-6 border-r">
+
+    <h1 class="text-3xl font-bold mb-10">
+      ResearchHub
+    </h1>
+
+    <nav class="space-y-3">
+
+      <a class="flex items-center gap-3 p-4 bg-white rounded-2xl">
+        <i data-lucide="layout-dashboard"></i>
+        Dashboard
+      </a>
+
+      <a class="flex items-center gap-3 p-4 rounded-2xl hover:bg-white transition">
+        <i data-lucide="search"></i>
+        Search
+      </a>
+
+      <a id="openModal" class="flex items-center gap-3 p-4 rounded-2xl hover:bg-white transition cursor-pointer">
+        <i data-lucide="upload"></i>
+        Upload
+      </a>
+
+    </nav>
+
+    <div class="absolute bottom-6 left-6 right-6 bg-white rounded-2xl p-4">
+
+      <p class="text-sm text-gray-500">
+        Logged in as
+      </p>
+
+      <h3 id="userEmail" class="font-semibold mt-1">
+        user@email.com
+      </h3>
+
+      <button
+        id="logoutBtn"
+        class="mt-4 w-full bg-[#4f6f52] text-white py-3 rounded-xl">
+        Logout
+      </button>
+
+    </div>
+
+  </aside>
+
+  <main class="ml-72 w-full p-10">
+
+    <div class="flex items-center justify-between">
+
+      <div>
+        <h2 class="text-4xl font-bold">
+          Welcome Back 👋
+        </h2>
+
+        <p class="text-gray-500 mt-2">
+          Discover and manage academic research papers.
+        </p>
+      </div>
+
+      <button
+        id="uploadBtn"
+        class="bg-[#4f6f52] text-white px-6 py-4 rounded-2xl">
+        Upload New Research
+      </button>
+
+    </div>
+
+    <div class="mt-10 paper-card p-4 flex items-center gap-4">
+
+      <i data-lucide="search"></i>
+
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Quick search research papers..."
+        class="w-full outline-none bg-transparent text-lg"
+      />
+
+    </div>
+
+    <div class="mt-12">
+
+      <h3 class="text-2xl font-semibold mb-6">
+        Recent Research Submissions
+      </h3>
+
+      <div id="researchContainer" class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+
+      </div>
+
+    </div>
+
+  </main>
+
+</div>
+
+<!-- MODAL -->
+<div
+  id="uploadModal"
+  class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-6">
+
+  <div class="bg-white w-full max-w-2xl rounded-[30px] p-8">
+
+    <div class="flex justify-between items-center mb-8">
+      <h3 class="text-2xl font-bold">
+        Upload Research
+      </h3>
+
+      <button id="closeModal">
+        ✕
+      </button>
+    </div>
+
+    <form id="uploadForm" class="space-y-4">
+
+      <input type="text" id="title" placeholder="Research Title" required class="w-full border rounded-2xl p-4">
+      <input type="text" id="author" placeholder="Author" required class="w-full border rounded-2xl p-4">
+      <input type="number" id="year" placeholder="Year" required class="w-full border rounded-2xl p-4">
+
+      <textarea id="abstract" placeholder="Abstract" rows="4" required class="w-full border rounded-2xl p-4"></textarea>
+
+      <input type="file" id="pdfFile" accept=".pdf" required class="w-full border rounded-2xl p-4">
+
+      <button
+        type="submit"
+        class="w-full bg-[#4f6f52] text-white py-4 rounded-2xl">
+        Upload Research
+      </button>
+
+    </form>
+
+  </div>
+
+</div>
+
+<script>
+
+lucide.createIcons();
+
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+// AUTH CHECK
+async function checkAuth(){
+
+  const {
+    data: { user }
+  } = await supabaseClient.auth.getUser();
+
+  if(!user){
+    window.location.href = "index.html";
+    return;
+  }
+
+  document.getElementById("userEmail").innerText = user.email;
+}
+
+checkAuth();
+
+// LOGOUT
+document.getElementById("logoutBtn")
+.addEventListener("click", async () => {
+
+  await supabaseClient.auth.signOut();
+
+  window.location.href = "index.html";
+});
+
+// MODAL
+const modal = document.getElementById("uploadModal");
+
+document.getElementById("uploadBtn")
+.addEventListener("click", () => {
+  modal.classList.remove("hidden");
+});
+
+document.getElementById("openModal")
+.addEventListener("click", () => {
+  modal.classList.remove("hidden");
+});
+
+document.getElementById("closeModal")
+.addEventListener("click", () => {
+  modal.classList.add("hidden");
+});
+
+// LOAD RESEARCHES
+async function loadResearches(){
+
+  const { data, error } = await supabaseClient
+    .from("researches")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if(error){
+    console.log(error);
+    return;
+  }
+
+  const container = document.getElementById("researchContainer");
+
+  container.innerHTML = "";
+
+  data.forEach(research => {
+
+    container.innerHTML += `
+      <div class="paper-card p-6">
+
+        <div class="flex justify-between items-center">
+          <span class="bg-[#f1eee8] px-3 py-1 rounded-full text-sm">
+            ${research.year}
+          </span>
+
+          <a
+            href="${research.pdf_url}"
+            target="_blank"
+            class="text-sm text-[#4f6f52] font-medium">
+            View PDF
+          </a>
+        </div>
+
+        <h4 class="text-xl font-semibold mt-5">
+          ${research.title}
+        </h4>
+
+        <p class="text-gray-500 text-sm mt-2">
+          ${research.author}
+        </p>
+
+        <p class="mt-5 text-sm text-gray-600">
+          ${research.abstract.substring(0, 150)}...
+        </p>
+
+      </div>
+    `;
+  });
+}
+
+loadResearches();
+
+// UPLOAD
+document.getElementById("uploadForm")
+.addEventListener("submit", async (e) => {
+
+  e.preventDefault();
+
+  const title = document.getElementById("title").value;
+  const author = document.getElementById("author").value;
+  const year = document.getElementById("year").value;
+  const abstract = document.getElementById("abstract").value;
+  const file = document.getElementById("pdfFile").files[0];
+
+  try {
+
+    const fileName = `${Date.now()}-${file.name}`;
+
+    const { error: uploadError } =
+      await supabaseClient.storage
+        .from("research-pdfs")
+        .upload(fileName, file);
+
+    if(uploadError) throw uploadError;
+
+    const {
+      data: { publicUrl }
+    } = supabaseClient.storage
+        .from("research-pdfs")
+        .getPublicUrl(fileName);
+
+    const { error: dbError } =
+      await supabaseClient
+        .from("researches")
+        .insert([
+          {
+            title,
+            author,
+            year,
+            abstract,
+            pdf_url: publicUrl
+          }
+        ]);
+
+    if(dbError) throw dbError;
+
+    alert("Research uploaded successfully!");
+
+    modal.classList.add("hidden");
+
+    document.getElementById("uploadForm").reset();
+
+    loadResearches();
+
+  } catch(err){
+
+    console.log(err);
+
+    alert("Upload failed.");
+  }
+});
+
+</script>
+
+</body>
+</html>
